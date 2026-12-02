@@ -14,24 +14,30 @@
 <body>
   <header class="topbar">
     <div class="brand"><img src="./mark.svg" alt=""><span>Chess<span>Book</span></span></div>
-    <nav class="modes" aria-label="Study mode">
+    <nav class="modes" aria-label="ChessBook mode">
       <button id="explore-mode" aria-current="page"></button>
+      <button id="analysis-mode"></button>
       <button id="practice-mode"></button>
+      <button id="play-mode"></button>
     </nav>
-    <div class="top-status" title="Repertoires are stored in this browser profile"><span></span> Local library</div>
   </header>
   <div class="layout">
     <aside class="library" aria-label="Repertoire library">
       <div class="library-title"><h2>Repertoires</h2><button class="icon-button" id="add-small" aria-label="New repertoire" title="New repertoire"></button></div>
-      <div id="library-list"></div>
+      <div id="library-list">
+        <details id="folder-w" class="repertoire-folder" open>
+          <summary id="folder-label-w">White</summary>
+          <div id="folder-items-w" class="folder-items"></div>
+        </details>
+        <details id="folder-b" class="repertoire-folder" open>
+          <summary id="folder-label-b">Black</summary>
+          <div id="folder-items-b" class="folder-items"></div>
+        </details>
+      </div>
       <button class="new-repertoire" id="add-repertoire"></button>
       <div class="library-foot"><button class="quiet" id="settings"></button><small>Saved in this browser</small></div>
     </aside>
     <main class="workspace" id="workspace">
-      <div class="page-head">
-        <div><div class="context" id="context"></div><h1 id="title">ChessBook</h1><div class="subtitle" id="subtitle">Opening repertoire</div></div>
-        <button class="primary save" id="save"></button>
-      </div>
       <div class="study">
         <section class="board-section" aria-label="Chessboard and controls">
           <div class="board-frame">
@@ -41,6 +47,13 @@
             <div id="position-status" aria-live="polite"></div>
             <div class="board-actions" id="board-actions"></div>
           </div>
+          <div class="board-heading">
+            <h1 id="title">ChessBook</h1>
+            <div class="page-actions">
+              <button class="secondary" type="button" id="download-pgn" disabled></button>
+              <button class="primary save" id="save"></button>
+            </div>
+          </div>
           <p class="board-note" id="board-note"></p>
         </section>
         <aside class="study-panel" id="study-panel" aria-label="Study controls"></aside>
@@ -48,6 +61,7 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status" hidden></div>
+  <input id="pgn-file" type="file" accept=".pgn,application/x-chess-pgn,text/plain" hidden>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 </body>
 </html>

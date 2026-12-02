@@ -1,4 +1,4 @@
-import { Chess } from 'chess.js';
+import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { play, positionKey } from './model.js';
 
 type MasterEntry = [total: number, moves: Array<[uci: string, count: number]>];
@@ -8,9 +8,10 @@ interface MasterIndex {
 }
 
 let archive: Promise<MasterIndex> | undefined;
-export async function masterMoves(fen: string, path: string[], token: string, signal: AbortSignal) {
+export async function masterMoves(fen: string, path: string[], token: string, signal: AbortSignal, start: string = DEFAULT_POSITION) {
   if (token) {
     const query = new URLSearchParams({ play: path.join(','), moves: '3', topGames: '0' });
+    if (start !== DEFAULT_POSITION) query.set('fen', start);
     const response = await fetch(`https://explorer.lichess.org/masters?${query}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.any([signal, AbortSignal.timeout(12000)])
@@ -70,15 +71,20 @@ export function parseVariation(fen: string, message: string): EngineLine | undef
   return { rank: Number(match[2]), depth: Number(match[1]), score, mate: match[3] === 'mate', uci: path[0], san: notation.join(' ') };
 }
 
-export function analyze(
-  fen: string, count: number,
-  update: (lines: EngineLine[], done: boolean) => void, fail: () => void
-) {
-  const requested = Math.min(count, new Chess(fen).moves().length);
-  if (!requested) {
-    update([], true);
-    return () => {};
-  }
+interface Search {
+  position: string;
+  limit: string;
+  variations: number;
+  timeout: number;
+  elo?: number;
+  identify: (name: string) => void;
+  onInfo?: (message: string) => void;
+  onBestMove: (uci: string) => void;
+  fail: () => void;
+}
+
+function search(options: Search) {
+  const { position, limit, variations, timeout, elo, identify, onInfo, onBestMove, fail } = options;
   let worker: Worker;
   try {
     worker = new Worker('./engine/stockfish.js');
@@ -86,45 +92,105 @@ export function analyze(
     fail();
     return () => {};
   }
-  let current: EngineLine[] = [];
-  let complete: EngineLine[] = [];
-  let depth = 0;
   let timer = 0;
+  let closed = false;
   const close = () => {
+    if (closed) return;
+    closed = true;
     window.clearTimeout(timer);
     worker.terminate();
   };
-  const onFailure = () => { close(); fail(); };
+  const onFailure = () => {
+    if (closed) return;
+    close();
+    fail();
+  };
   timer = window.setTimeout(onFailure, 12000);
   worker.onerror = onFailure;
   worker.onmessage = ({ data }: MessageEvent<string>) => {
-    for (const message of data.trim().split('\n')) {
-      if (message === 'uciok') {
-        worker.postMessage(`setoption name MultiPV value ${requested}`);
+    if (closed) return;
+    for (const message of data.trim().split(/\r?\n/)) {
+      if (message.startsWith('id name ')) {
+        identify(message.slice('id name '.length));
+      } else if (message === 'uciok') {
+        worker.postMessage(`setoption name MultiPV value ${variations}`);
+        if (elo !== undefined) {
+          worker.postMessage('setoption name UCI_LimitStrength value true');
+          worker.postMessage(`setoption name UCI_Elo value ${elo}`);
+        }
         worker.postMessage('isready');
       } else if (message === 'readyok') {
-        worker.postMessage(`position fen ${fen}`);
-        worker.postMessage('go movetime 850');
+        window.clearTimeout(timer);
+        timer = window.setTimeout(onFailure, timeout);
+        worker.postMessage(position);
+        worker.postMessage(`go ${limit}`);
       } else if (message.startsWith('bestmove ')) {
         close();
-        if (current.length || complete.length) update(complete.length ? complete : current.filter(Boolean), true);
-        else fail();
+        onBestMove(message.split(/\s+/)[1]);
         return;
-      } else {
-        const variation = parseVariation(fen, message);
-        if (!variation || variation.depth < depth) continue;
-        if (variation.depth > depth) {
-          current = [];
-          depth = variation.depth;
-        }
-        current[variation.rank - 1] = variation;
-        if (current.filter(Boolean).length === requested) {
-          complete = current.slice();
-          update(complete, false);
-        }
-      }
+      } else onInfo?.(message);
     }
   };
   worker.postMessage('uci');
   return close;
+}
+
+export type AnalysisStatus = 'searching' | 'complete' | 'interrupted';
+
+export function analyze(
+  fen: string, count: number, targetDepth: number, identify: Search['identify'],
+  update: (lines: EngineLine[], status: AnalysisStatus) => void, fail: () => void
+) {
+  const requested = Math.min(count, new Chess(fen).moves().length);
+  if (!requested) {
+    update([], 'complete');
+    return () => {};
+  }
+  let current: EngineLine[] = [];
+  let complete: EngineLine[] = [];
+  let depth = 0;
+  return search({
+    position: `position fen ${fen}`,
+    limit: `depth ${targetDepth}`,
+    variations: requested,
+    timeout: 120000,
+    identify,
+    onInfo(message) {
+      const variation = parseVariation(fen, message);
+      if (!variation || variation.depth < depth) return;
+      if (variation.depth > depth) {
+        current = [];
+        depth = variation.depth;
+      }
+      current[variation.rank - 1] = variation;
+      if (current.filter(Boolean).length === requested) {
+        complete = current.slice();
+        update(complete, 'searching');
+      }
+    },
+    onBestMove() {
+      const lines = complete.length ? complete : current.filter(Boolean);
+      if (lines.length) update(lines, 'complete');
+      else fail();
+    },
+    fail() {
+      if (complete.length) update(complete, 'interrupted');
+      else fail();
+    }
+  });
+}
+
+export const computerElo = { min: 1320, max: 3190, initial: 1600 };
+
+export function computerMove(path: string[], elo: number, identify: Search['identify'], onBestMove: Search['onBestMove'], fail: Search['fail']) {
+  return search({
+    position: path.length ? `position startpos moves ${path.join(' ')}` : 'position startpos',
+    limit: 'movetime 700',
+    variations: 1,
+    timeout: 15000,
+    elo,
+    identify,
+    onBestMove,
+    fail
+  });
 }

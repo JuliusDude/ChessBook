@@ -21,7 +21,7 @@ export function readLibrary(db: IDBDatabase): Promise<Repertoire[]> {
   });
 }
 
-export function writeRepertoire(db: IDBDatabase, fallback: Repertoire, edit: (rep: Repertoire) => void): Promise<Repertoire> {
+export function writeRepertoire(db: IDBDatabase, fallback: Repertoire, edit: (rep: Repertoire) => void, create = false): Promise<Repertoire> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction('repertoires', 'readwrite');
     const store = tx.objectStore('repertoires');
@@ -30,6 +30,7 @@ export function writeRepertoire(db: IDBDatabase, fallback: Repertoire, edit: (re
     let failure: unknown;
     request.onsuccess = () => {
       try {
+        if (!request.result && !create) throw new Error('This repertoire was removed in another tab.');
         updated = request.result ?? structuredClone(fallback);
         edit(updated);
         updated.revision++;
@@ -41,5 +42,14 @@ export function writeRepertoire(db: IDBDatabase, fallback: Repertoire, edit: (re
     };
     tx.oncomplete = () => resolve(updated);
     tx.onabort = () => reject(failure ?? tx.error ?? new Error('Save was interrupted.'));
+  });
+}
+
+export function deleteRepertoire(db: IDBDatabase, id: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('repertoires', 'readwrite');
+    tx.objectStore('repertoires').delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error('Deletion was interrupted.'));
   });
 }

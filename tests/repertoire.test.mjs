@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { createRepertoire, examples, linesOf, mergeLine, Practice, replay, ROOT } from '../dist/model.js';
 import { formatScore, parseVariation } from '../dist/analysis.js';
+import { analysisPgn, importPgn, repertoirePgn } from '../dist/pgn.js';
+import { PositionSetup, validatePosition } from '../dist/position.js';
+import { arrowPoints } from '../dist/annotations.js';
 
 test('merges paths without duplication and turns an extended leaf into one line', () => {
   const rep = createRepertoire('Opening', 'w');
@@ -63,4 +66,54 @@ test('UCI parser converts centipawns and mate to White’s perspective', () => {
   assert.equal(formatScore(line), '+0.45');
   const mate = parseVariation(new Chess().fen(), 'info depth 8 multipv 1 score mate -3 nodes 440 pv e2e4');
   assert.equal(formatScore(mate), '−M3');
+});
+
+test('repertoire PGN preserves main moves, nested variations and labels', () => {
+  const rep = examples()[1];
+  const pgn = repertoirePgn(rep);
+  const game = new Chess();
+  game.loadPgn(pgn);
+  assert.deepEqual(game.history(), replay(linesOf(rep)[0].path).history());
+  const moves = pgn.split('\n\n')[1].replace(/\s+/g, ' ');
+  assert.equal(moves.trim(), '1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 (3... Qd6 {Queen to d6}) 4. d4 (4. Nf3 c6 {Knight reply}) Nf6 {Queen to a5} *');
+  const split = rep.nodes[linesOf(rep)[2].id].parent;
+  rep.nodes[split].main = linesOf(rep)[2].id;
+  game.loadPgn(repertoirePgn(rep));
+  assert.equal(game.history().at(-1), 'Qd6');
+});
+
+test('analysis PGN records the selected position and a checkmate result', () => {
+  const pgn = analysisPgn(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+  const game = new Chess();
+  game.loadPgn(pgn);
+  assert.deepEqual(game.history(), ['f3', 'e5', 'g4', 'Qh4#']);
+  assert.equal(game.getHeaders().Result, '0-1');
+});
+
+test('a custom analysis position and the Black move number round-trip through PGN', () => {
+  const start = '7k/8/8/8/8/8/8/KR6 b - - 0 12';
+  const pgn = analysisPgn(['h8g7'], 'Rook ending', start);
+  assert.match(pgn, /12\.\.\. Kg7/);
+  assert.deepEqual(importPgn(pgn), { start, path: ['h8g7'] });
+  assert.deepEqual(importPgn(repertoirePgn(examples()[1])).path, linesOf(examples()[1])[0].path);
+});
+
+test('position editor allows extra pieces and validates positions for the engine', () => {
+  const setup = new PositionSetup();
+  setup.set('a1');
+  setup.set('a2');
+  setup.set('a3', { color: 'w', type: 'q' });
+  const edited = new Chess(validatePosition(setup.fen()));
+  assert.equal(edited.get('a3').type, 'q');
+  assert.equal(edited.get('d1').type, 'q');
+  assert.equal(edited.getCastlingRights('w').q, false);
+  setup.set('e1');
+  assert.throws(() => validatePosition(setup.fen()), /king/i);
+  assert.throws(() => validatePosition('7k/8/8/8/8/8/8/K6R w - - 0 1'), /in check/);
+});
+
+test('knight arrows bend along the long leg and rotate with the board', () => {
+  assert.equal(arrowPoints({ from: 'g1', to: 'f3' }, true), '6.5,7.5 6.5,5.5 5.5,5.5');
+  assert.equal(arrowPoints({ from: 'g1', to: 'f3' }, false), '1.5,0.5 1.5,2.5 2.5,2.5');
+  assert.equal(arrowPoints({ from: 'c1', to: 'f4' }, true), '2.5,7.5 5.5,4.5');
 });

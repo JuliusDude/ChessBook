@@ -27,8 +27,8 @@ export function play(game: Chess, uci: string): Move {
   return game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 }
 
-export function replay(path: string[]): Chess {
-  const game = new Chess();
+export function replay(path: string[], fen?: string): Chess {
+  const game = new Chess(fen);
   for (const uci of path) play(game, uci);
   return game;
 }

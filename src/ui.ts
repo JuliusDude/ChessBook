@@ -1,5 +1,14 @@
 const paths = {
   explore: '<circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2 5.4-5.4 2 2-5.4z"/>',
+  analysis: '<path d="M4 4v16h16M8 16l4-5 3 2 5-7"/><circle cx="20" cy="6" r="1"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  download: '<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
+  upload: '<path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/>',
+  trophy: '<path d="M8 3h8v8a4 4 0 1 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 4v4m-4 1h8"/>',
+  cross: '<path d="m6 6 12 12M18 6 6 18"/>',
+  shuffle: '<path d="M3 6h3c4 0 7 12 11 12h4m-4-4 4 4-4 4M3 18h3c1.5 0 2.8-1.8 4-4m4-4c1-2 2-4 3-4h4m-4-4 4 4-4 4"/>',
   practice: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   save: '<path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1Z"/><path d="M12 7v5m-2.5-2.5h5"/>',
@@ -15,8 +24,7 @@ const paths = {
   star: '<path d="m12 3 2.7 5.5 6 .8-4.4 4.3 1 6-5.3-2.9-5.3 3 1-6-4.4-4.4 6-.8z"/>',
   edit: '<path d="m5 16-1 4 4-1L19 8l-3-3ZM14 7l3 3"/>',
   hint: '<path d="M9 18h6m-5 3h4m1-6c0-2 3-3 3-7a6 6 0 0 0-12 0c0 4 3 5 3 7"/>',
-  eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
-  library: '<path d="M4 4h5v16H4zm7 0h4v16h-4zm6 1 3-1 3 15-3 1z"/>'
+  eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>'
 };
 
 export type Icon = keyof typeof paths;
