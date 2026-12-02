@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11151b">
+  <meta name="description" content="Build and practice your chess opening repertoire.">
+  <title>ChessBook · Opening repertoire</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">{"imports":{"chess.js":"./vendor/chess.js"}}</script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="./mark.svg" alt=""><span>Chess<span>Book</span></span></div>
+    <nav class="modes" aria-label="Study mode">
+      <button id="explore-mode" aria-current="page"></button>
+      <button id="practice-mode"></button>
+    </nav>
+    <div class="top-status" title="Repertoires are stored in this browser profile"><span></span> Local library</div>
+  </header>
+  <div class="layout">
+    <aside class="library" aria-label="Repertoire library">
+      <div class="library-title"><h2>Repertoires</h2><button class="icon-button" id="add-small" aria-label="New repertoire" title="New repertoire"></button></div>
+      <div id="library-list"></div>
+      <button class="new-repertoire" id="add-repertoire"></button>
+      <div class="library-foot"><button class="quiet" id="settings"></button><small>Saved in this browser</small></div>
+    </aside>
+    <main class="workspace" id="workspace">
+      <div class="page-head">
+        <div><div class="context" id="context"></div><h1 id="title">ChessBook</h1><div class="subtitle" id="subtitle">Opening repertoire</div></div>
+        <button class="primary save" id="save"></button>
+      </div>
+      <div class="study">
+        <section class="board-section" aria-label="Chessboard and controls">
+          <div class="board-frame">
+            <div class="board" id="board" role="group" aria-label="Chessboard"></div>
+          </div>
+          <div class="board-toolbar">
+            <div id="position-status" aria-live="polite"></div>
+            <div class="board-actions" id="board-actions"></div>
+          </div>
+          <p class="board-note" id="board-note"></p>
+        </section>
+        <aside class="study-panel" id="study-panel" aria-label="Study controls"></aside>
+      </div>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+</body>
+</html>

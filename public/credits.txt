@@ -1,0 +1,28 @@
+ChessBook third-party credits
+
+Master-game sample
+Lichess broadcast archive, July and October 2026.
+https://database.lichess.org/#broadcasts
+https://database.lichess.org/broadcast/lichess_db_broadcast_2026-07.pgn.zst
+https://database.lichess.org/broadcast/lichess_db_broadcast_2026-10.pgn.zst
+CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+masters.json is an adapted index of the first 20 plies from qualifying games
+and is available under the same license.
+
+Chess pieces
+Colin M. L. Burnett's Cburnett set, distributed by Lichess.
+https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
+https://github.com/lichess-org/lila/blob/master/COPYING.md
+
+Stockfish.js 19.0.1, lite single-threaded
+Stockfish developers, Nathan Rugg, and Chess.com. GPL v3.
+License: engine/Copying.txt
+Corresponding source: https://github.com/nmrugg/stockfish.js/tree/v19.0.1
+
+chess.js
+Jeff Hlywa and contributors. BSD 2-Clause.
+License: vendor/chess-license.txt
+
+DM Sans and Manrope
+SIL Open Font License 1.1.
+Licenses: fonts/dm-sans-LICENSE.txt and fonts/manrope-LICENSE.txt
