@@ -1,7 +1,8 @@
 import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { play, positionKey } from './model.js';
 
-type MasterEntry = [total: number, moves: Array<[uci: string, count: number]>];
+type MasterMove = [uci: string, white: number, draws: number, black: number];
+type MasterEntry = [total: number, moves: MasterMove[]];
 interface MasterIndex {
   games: number;
   positions: Record<string, MasterEntry>;
@@ -9,22 +10,28 @@ interface MasterIndex {
 
 let archive: Promise<MasterIndex> | undefined;
 export async function masterMoves(fen: string, path: string[], token: string, signal: AbortSignal, start: string = DEFAULT_POSITION) {
-  if (token) {
-    const query = new URLSearchParams({ play: path.join(','), moves: '3', topGames: '0' });
-    if (start !== DEFAULT_POSITION) query.set('fen', start);
-    const response = await fetch(`https://explorer.lichess.org/masters?${query}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)])
-    });
-    if (response.status === 401 || response.status === 403) throw new Error('Lichess rejected the token. Update it in Settings.');
-    if (response.status === 429) throw new Error('Lichess is limiting requests. Try again shortly.');
-    if (!response.ok) throw new Error('Could not reach the Lichess Masters explorer.');
-    const data = await response.json() as {
-      white: number; draws: number; black: number;
-      moves: Array<{ uci: string; white: number; draws: number; black: number }>;
-    };
-    const count = (entry: { white: number; draws: number; black: number }) => entry.white + entry.draws + entry.black;
-    return { games: 0, total: count(data), moves: data.moves.map(move => [move.uci, count(move)] as [string, number]).sort((a, b) => b[1] - a[1]) };
+  if (token && navigator.onLine) {
+    try {
+      const query = new URLSearchParams({ play: path.join(','), moves: '3', topGames: '0' });
+      if (start !== DEFAULT_POSITION) query.set('fen', start);
+      const response = await fetch(`https://explorer.lichess.org/masters?${query}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(12000)])
+      });
+      if (response.status === 401 || response.status === 403) throw new Error('Lichess rejected the token. Update it in Settings.');
+      if (response.status === 429) throw new Error('Lichess is limiting requests. Try again shortly.');
+      if (!response.ok) throw new Error('Could not reach the Lichess Masters explorer.');
+      const data = await response.json() as {
+        white: number; draws: number; black: number;
+        moves: Array<{ uci: string; white: number; draws: number; black: number }>;
+      };
+      const count = (entry: { white: number; draws: number; black: number }) => entry.white + entry.draws + entry.black;
+      const moves = data.moves.sort((a, b) => count(b) - count(a)).map((move): MasterMove => [move.uci, move.white, move.draws, move.black]);
+      return { games: 0, total: count(data), moves };
+    } catch (error) {
+      const networkFailure = error instanceof TypeError || (error instanceof DOMException && error.name === 'TimeoutError');
+      if (signal.aborted || !networkFailure) throw error;
+    }
   }
 
   archive ??= fetch('./masters.json', { signal: AbortSignal.timeout(10000) }).then(response => {

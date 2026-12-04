@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { createRepertoire, examples, linesOf, mergeLine, Practice, replay, ROOT } from '../dist/model.js';
+import { createRepertoire, examples, linesOf, mergeLine, Practice, replay, ROOT, summarizeMaterial } from '../dist/model.js';
 import { formatScore, parseVariation } from '../dist/analysis.js';
 import { analysisPgn, importPgn, repertoirePgn } from '../dist/pgn.js';
 import { PositionSetup, validatePosition } from '../dist/position.js';
-import { arrowPoints } from '../dist/annotations.js';
+import { arrowShape } from '../dist/annotations.js';
 
 test('merges paths without duplication and turns an extended leaf into one line', () => {
   const rep = createRepertoire('Opening', 'w');
@@ -113,7 +113,21 @@ test('position editor allows extra pieces and validates positions for the engine
 });
 
 test('knight arrows bend along the long leg and rotate with the board', () => {
-  assert.equal(arrowPoints({ from: 'g1', to: 'f3' }, true), '6.5,7.5 6.5,5.5 5.5,5.5');
-  assert.equal(arrowPoints({ from: 'g1', to: 'f3' }, false), '1.5,0.5 1.5,2.5 2.5,2.5');
-  assert.equal(arrowPoints({ from: 'c1', to: 'f4' }, true), '2.5,7.5 5.5,4.5');
+  const knight = { from: 'g1', to: 'f3' };
+  assert.match(arrowShape(knight, true).shaft, /M6\.500,7\.400 L6\.500,5\.720\s+Q6\.500,5\.500 6\.280,5\.500/);
+  assert.match(arrowShape(knight, false).head, /^M2\.430,2\.500/);
+  const diagonal = arrowShape({ from: 'c1', to: 'f4' }, true);
+  assert.match(diagonal.shaft, /^M2\.571,7\.429 L/);
+  assert.match(diagonal.head, /^M5\.451,4\.549/);
+});
+
+test('material tracks captures by side, including en passant and promotions', () => {
+  const exchange = replay(['e2e4', 'd7d5', 'e4d5', 'd8d5']);
+  assert.deepEqual(summarizeMaterial(exchange), { captured: { w: ['p'], b: ['p'] }, balance: 0 });
+
+  const enPassant = replay(['e2e4', 'a7a6', 'e4e5', 'd7d5', 'e5d6']);
+  assert.deepEqual(summarizeMaterial(enPassant), { captured: { w: ['p'], b: [] }, balance: 1 });
+
+  const promotion = replay(['a7b8q'], '1n5k/P7/8/8/8/8/8/7K w - - 0 1');
+  assert.deepEqual(summarizeMaterial(promotion), { captured: { w: ['n'], b: [] }, balance: 9 });
 });

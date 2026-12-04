@@ -10,9 +10,11 @@ const archives = process.argv.slice(2);
 if (!archives.length) throw new Error('Pass one or more Lichess broadcast .pgn.zst archives.');
 const positions = new Map();
 const gameIds = new Set();
-const maxPly = 20;
+const maxPly = 30;
+const maxGames = 15000;
 
 function ingest(headers, movetext) {
+  if (gameIds.size >= maxGames) return;
   if (!(Number(headers.WhiteElo) >= 2200 && Number(headers.BlackElo) >= 2200) ||
     !['1-0', '0-1', '1/2-1/2'].includes(headers.Result) || headers.FEN ||
     (headers.Variant && headers.Variant !== 'Standard') ||
@@ -35,10 +37,12 @@ function ingest(headers, movetext) {
   const id = [headers.White, headers.Black, headers.Date, headers.Result, ...plies].join('|');
   if (gameIds.has(id)) return;
   gameIds.add(id);
+  const result = { '1-0': 0, '1/2-1/2': 1, '0-1': 2 }[headers.Result];
   for (const [key, uci] of visits) {
     if (!positions.has(key)) positions.set(key, new Map());
     const moves = positions.get(key);
-    moves.set(uci, (moves.get(uci) ?? 0) + 1);
+    if (!moves.has(uci)) moves.set(uci, [0, 0, 0]);
+    moves.get(uci)[result]++;
   }
 }
 
@@ -71,9 +75,11 @@ for (const path of archives) {
   console.log(`${basename(path)}: ${gameIds.size} unique qualifying games so far`);
 }
 
+const countGames = ([white, draws, black]) => white + draws + black;
 const index = Object.fromEntries([...positions].map(([key, moves]) => {
-  const sorted = [...moves].sort(([a, ac], [b, bc]) => bc - ac || a.localeCompare(b));
-  return [key, [sorted.reduce((sum, [, count]) => sum + count, 0), sorted.slice(0, 3)]];
+  const sorted = [...moves].sort(([a, ac], [b, bc]) => countGames(bc) - countGames(ac) || a.localeCompare(b));
+  const total = sorted.reduce((sum, [, outcomes]) => sum + countGames(outcomes), 0);
+  return [key, [total, sorted.slice(0, 3).map(([uci, outcomes]) => [uci, ...outcomes])]];
 }));
 
 await writeFile('public/masters.json', JSON.stringify({ games: gameIds.size, positions: index }));

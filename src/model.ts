@@ -1,4 +1,4 @@
-import { Chess, type Color, type Move } from 'chess.js';
+import { Chess, type Color, type Move, type PieceSymbol } from 'chess.js';
 
 export interface MoveNode {
   id: string;
@@ -31,6 +31,22 @@ export function replay(path: string[], fen?: string): Chess {
   const game = new Chess(fen);
   for (const uci of path) play(game, uci);
   return game;
+}
+
+const materialPoints: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+export function summarizeMaterial(game: Chess, history = game.history({ verbose: true })) {
+  const captured: Record<Color, PieceSymbol[]> = { w: [], b: [] };
+  for (const move of history) {
+    if (move.captured) captured[move.color].push(move.captured);
+  }
+  let balance = 0;
+  for (const rank of game.board()) {
+    for (const piece of rank) {
+      if (piece) balance += (piece.color === 'w' ? 1 : -1) * materialPoints[piece.type];
+    }
+  }
+  return { captured, balance };
 }
 
 export function notation(path: string[]) {

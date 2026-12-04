@@ -11,16 +11,50 @@ function center(square: Square, whiteBottom: boolean): Point {
   return whiteBottom ? { x, y } : { x: 8 - x, y: 8 - y };
 }
 
-export function arrowPoints({ from, to }: Arrow, whiteBottom: boolean) {
+function arrowRoute({ from, to }: Arrow, whiteBottom: boolean) {
   const start = center(from, whiteBottom);
   const end = center(to, whiteBottom);
   const dx = Math.abs(end.x - start.x);
   const dy = Math.abs(end.y - start.y);
-  const points = [start];
-  if (dx === 1 && dy === 2) points.push({ x: start.x, y: end.y });
-  if (dx === 2 && dy === 1) points.push({ x: end.x, y: start.y });
-  points.push(end);
-  return points.map(({ x, y }) => `${x},${y}`).join(' ');
+  if (dx === 1 && dy === 2) return { start, end, corner: { x: start.x, y: end.y } };
+  if (dx === 2 && dy === 1) return { start, end, corner: { x: end.x, y: start.y } };
+  return { start, end };
+}
+
+function offsetToward(from: Point, to: Point, distance: number): Point {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  return {
+    x: from.x + (to.x - from.x) * distance / length,
+    y: from.y + (to.y - from.y) * distance / length
+  };
+}
+
+const coordinates = ({ x, y }: Point) => `${x.toFixed(3)},${y.toFixed(3)}`;
+
+export function arrowShape(arrow: Arrow, whiteBottom: boolean) {
+  const { start, end, corner } = arrowRoute(arrow, whiteBottom);
+  const tail = offsetToward(start, corner ?? end, 0.1);
+  const tip = offsetToward(end, corner ?? start, 0.07);
+  const base = offsetToward(tip, corner ?? start, 0.33);
+  const neck = offsetToward(tip, base, 0.24);
+  const halfWidth = 0.23;
+  const x = (tip.y - base.y) * halfWidth / 0.33;
+  const y = (base.x - tip.x) * halfWidth / 0.33;
+  const bend = corner ? ` L${coordinates(offsetToward(corner, start, 0.22))}
+    Q${coordinates(corner)} ${coordinates(offsetToward(corner, end, 0.22))}` : '';
+
+  return {
+    shaft: `M${coordinates(tail)}${bend} L${coordinates(neck)}`,
+    head: `M${coordinates(tip)} L${coordinates({ x: base.x + x, y: base.y + y })}
+      L${coordinates({ x: base.x - x, y: base.y - y })} Z`
+  };
+}
+
+function arrowMarkup(arrow: Arrow, whiteBottom: boolean, preview = false) {
+  const { shaft, head } = arrowShape(arrow, whiteBottom);
+  return `<g class="board-arrow${preview ? ' preview' : ''}">
+    <path class="arrow-shaft" d="${shaft}"/><path class="arrow-head" d="${head}"/>
+  </g>`;
 }
 
 export function renderAnnotations(
@@ -28,11 +62,8 @@ export function renderAnnotations(
 ) {
   const squares = [...marks].map(square => {
     const { x, y } = center(square, whiteBottom);
-    return `<rect class="square-mark" x="${x - 0.43}" y="${y - 0.43}" width=".86" height=".86" rx=".1"/>`;
+    return `<rect class="square-mark" x="${x - 0.46}" y="${y - 0.46}" width=".92" height=".92" rx=".08"/>`;
   });
-  const lines = [...arrows].map(arrow => `<polyline class="board-arrow" points="${arrowPoints(arrow, whiteBottom)}"/>`);
-  overlay.innerHTML = `<defs><marker id="arrow-tip" viewBox="0 0 4 4" refX="3.55" refY="2" markerWidth="3" markerHeight="3" orient="auto">
-    <path d="M0 .15 4 2 0 3.85 1.1 2Z" fill="currentColor"/></marker></defs>
-    ${squares.join('')}${lines.join('')}
-    ${preview ? `<polyline class="board-arrow preview" points="${arrowPoints(preview, whiteBottom)}"/>` : ''}`;
+  const lines = [...arrows].map(arrow => arrowMarkup(arrow, whiteBottom));
+  overlay.innerHTML = squares.join('') + lines.join('') + (preview ? arrowMarkup(preview, whiteBottom, true) : '');
 }

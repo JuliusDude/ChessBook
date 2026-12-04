@@ -3,13 +3,31 @@ import { examples, type Repertoire } from './model.js';
 export function openLibrary(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('chessbook', 1);
+    let expired = false;
+    const timeout = setTimeout(() => {
+      expired = true;
+      reject(new Error('Timed out opening the repertoire database.'));
+    }, 5000);
+    function fail(error: Error | DOMException) {
+      clearTimeout(timeout);
+      expired = true;
+      reject(error);
+    }
     request.onupgradeneeded = () => {
+      if (expired) {
+        request.transaction?.abort();
+        return;
+      }
       const store = request.result.createObjectStore('repertoires', { keyPath: 'id' });
       for (const repertoire of examples()) store.add(repertoire);
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('Close other ChessBook tabs and reload.'));
+    request.onsuccess = () => {
+      clearTimeout(timeout);
+      if (expired) request.result.close();
+      else resolve(request.result);
+    };
+    request.onerror = () => fail(request.error ?? new Error('Could not open the repertoire database.'));
+    request.onblocked = () => fail(new Error('Another ChessBook window is using the repertoire database.'));
   });
 }
 
