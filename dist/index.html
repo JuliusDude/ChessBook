@@ -40,9 +40,15 @@
     <main class="workspace" id="workspace">
       <div class="study">
         <section class="board-section" aria-label="Chessboard and controls">
+          <div class="board-player board-player-top" id="player-top" hidden></div>
           <div class="board-frame">
+            <div class="evaluation-bar" id="evaluation-bar" role="img" aria-label="Stockfish evaluation" hidden>
+              <div class="evaluation-track" aria-hidden="true"><div class="evaluation-white"></div></div>
+              <span class="evaluation-value" id="evaluation-value" aria-hidden="true">—</span>
+            </div>
             <div class="board" id="board" role="group" aria-label="Chessboard"></div>
           </div>
+          <div class="board-player board-player-bottom" id="player-bottom" hidden></div>
           <div class="board-toolbar">
             <div id="position-status" aria-live="polite"></div>
             <div class="board-actions" id="board-actions"></div>
