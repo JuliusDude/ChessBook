@@ -1,12 +1,13 @@
 ChessBook third-party credits
 
 Master-game sample
-Lichess broadcast archive, July and October 2026.
+Lichess broadcast archive, July, October and November 2026.
 https://database.lichess.org/#broadcasts
 https://database.lichess.org/broadcast/lichess_db_broadcast_2026-07.pgn.zst
 https://database.lichess.org/broadcast/lichess_db_broadcast_2026-10.pgn.zst
+https://database.lichess.org/broadcast/lichess_db_broadcast_2026-11.pgn.zst
 CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
-masters.json is an adapted index of the first 20 plies from qualifying games
+masters.json is an adapted index of the first 30 plies from 15,000 qualifying games
 and is available under the same license.
 
 Chess pieces
